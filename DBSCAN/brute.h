@@ -6,10 +6,13 @@
 //file manipulation
 #include <stdio.h>
 //
+#include <stdlib.h>
+#include<string.h>
 
 //defines
 //#define RADIUS X
 //#define MINPTS X
+
 
 //datatypes
 
