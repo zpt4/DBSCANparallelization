@@ -16,6 +16,10 @@
 
 //datatypes
 
+typefef struct{
+    double x,y;
+}Point
+
 
 //functions
 
@@ -23,7 +27,7 @@
 //this function reads our test files and adds them to an array.
 //parameters:file name
 //returns:
-void read_points();
+statcic Point read_points(const char *fileName, int *numPoints);
 
 //find_neighbors
 //checks a point to EVERY other point

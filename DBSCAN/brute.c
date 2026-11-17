@@ -7,36 +7,69 @@
 #include <stdlib.h>
 #include<string.h>
 
-void read_points(const char *filename, int array[][])
+static Point *read_points(const char *filename, int numPoints)
 {
-    //variables 
+    //variables
+    //file pointer - open file for reading 
     FILE *filePointer = fopen("filename", "r");
-    //row variable 
-    double row = 0;
-    //col variable
-    double col = 0; 
+    //max and index and xy  
+    int max = 1024;
+    int index =0;
+    double x;
+    double y;
+    char lineOfFile[256];
 
-
-    //open file for reading and check that it does so without errors
-    if (filePointer == NULL)
+    //check if the file was opend first 
+    if (!filePointer)
     {
-        fprintf(stderr,"Unable to open file:%s\n",filename);
-        exit(1);
+        perror(filename);
+        exit(1); 
     }
 
+    //initalize the pointer of point for size of point 
+    Point *pointPointer = malloc(max*sizeof(Point)); 
 
-    //always close files 
-    close(filePointer)
+    //fgets will return NULL at EOF 
+    while(fgets(lineOfFile, sizeof(lineOfFile), filePointer))
+    { 
+        //get the contents of the file 
+        fscanf(filePointer,"%lf,%lf", &x,&y);
 
+        //we are dynamically creating space, if a file is bigger than expected 
+        if (index == max)
+        {
+            max *= 2; 
+            //make more space 
+            filePointer = realloc(filePointer, max * sizeof(Point))
+        }
+        //add the x y variables to the point 
+        PointPointer[index].x = x;
+        PointPointer[index].y = y;
+        index++;
+
+        ///////
+        //quick check to be deleted later
+        int i = 0;
+        printf("point %i, x = %d, y = %d", i,x,y);
+        //////////
+
+    }
+    //always close files after openeing 
+    fclose(filePointer);
+
+    //record the number of points 
+    *numPoints = index;
+    //return the points 
+    return pointPointer;
 }
 
 int main()
 {
-    //variables 
-    const char *filename; 
+    //variables
+    const char *filename;
 
-    //question: do we want the user to choose the file to test aginst? 
-    //say we have many different files we can test again wont it be easier for 
+    //question: do we want the user to choose the file to test aginst?
+    //say we have many different files we can test again wont it be easier for
     //us to input the name in the cmd instead of editing the file
     
     printf("please input a test file name:");
