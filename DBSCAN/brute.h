@@ -10,8 +10,8 @@
 #include<string.h>
 
 //defines
-//#define RADIUS X
-//#define MINPTS X
+#define RADIUS X
+#define MINPTS 4
 
 
 //datatypes
@@ -26,7 +26,7 @@ typefef struct{
 //read_points
 //this function reads our test files and adds them to an array.
 //parameters:file name
-//returns:
+//returns:numPoints
 statcic Point read_points(const char *fileName, int *numPoints);
 
 //find_neighbors
