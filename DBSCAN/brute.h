@@ -8,10 +8,11 @@
 //
 #include <stdlib.h>
 #include<string.h>
+#include <omp.h>
 
 //defines
-#define RADIUS X
-#define MINPTS 4
+//#define RADIUS 
+//#define MINPTS 
 
 
 //datatypes
@@ -21,9 +22,9 @@ typedef struct{
     int cap;
 }List;
 
-typefef struct{
+typedef struct{
     double x,y;
-}Point
+}Point;
 
 
 //functions
@@ -32,21 +33,20 @@ typefef struct{
 //this function reads our test files and adds them to an array.
 //parameters:file name
 //returns:numPoints
-statcic Point read_points(const char *fileName, int *numPoints);
+Point *read_points(const char *fileName, int *numPoints);
+
+//add_to_list
+//adds neighbors to the core points list of neighbores
+//parameters:
+//returns:
+static void add_to_list(List *list, int id);
 
 //find_neighbors
 //checks a point to EVERY other point
 //calls add_to_list to add neighbors to the core points list
 //parameters:
 //returns:
-int find_neighbors();
-
-//add_to_list
-//adds neighbors to the core points list of neighbores
-//parameters:
-//returns:
-void add_to_list();
-
+int find_neighbors(Point *point, int n, double radius, int minPts, List *neighbors, int *isCore);
 
 //grow_clusters
 //uses the neighbors list to lable and grow clusters

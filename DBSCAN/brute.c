@@ -1,17 +1,14 @@
 //brute.c
-//this is a c file containing the sequential brute force algorithm for 
+//this is a c file containing the sequential brute force algorithm for
 //DBSCAN
 
 #include "brute.h"
-#include <stdio.h>
-#include <stdlib.h>
-#include<string.h>
 
-static Point *read_points(const char *filename, int *numPoints)
+Point *read_points(const char *filename, int *numPoints)
 {
     //variables
-    //file pointer - open file for reading 
-    FILE *filePointer = fopen("filename", "r");
+    //file pointer - open file for reading
+    FILE *filePointer = fopen(filename, "r");
     //max and index and xy
     int max = 1024;
     int index =0;
@@ -32,25 +29,27 @@ static Point *read_points(const char *filename, int *numPoints)
     //fgets will return NULL at EOF
     while(fgets(lineOfFile, sizeof(lineOfFile), filePointer))
     {
-        //get the contents of the file
-        fscanf(filePointer,"%lf,%lf", &x,&y);
+        //get the contents of the line, lines that are not numbers (header) are skipped
+        if (sscanf(lineOfFile,"%lf,%lf", &x,&y) != 2)
+        {
+            continue;
+        }
 
         //we are dynamically creating space, if a file is bigger than expected
         if (index == max)
         {
             max *= 2;
             //make more space
-            filePointer = realloc(filePointer, max * sizeof(Point))
+            pointPointer = realloc(pointPointer, max * sizeof(Point));
         }
         //add the x y variables to the point
-        PointPointer[index].x = x;
-        PointPointer[index].y = y;
+        pointPointer[index].x = x;
+        pointPointer[index].y = y;
         index++;
 
         ///////
         //quick check to be deleted later
-        int i = 0;
-        printf("point %i, x = %d, y = %d", i,x,y);
+        printf("point %i, x = %f, y = %f\n", index-1, x, y);
         //////////
 
     }
@@ -62,27 +61,151 @@ static Point *read_points(const char *filename, int *numPoints)
     //return the points
     return pointPointer;
 }
+//creating space for neighbors and adding them to the list 
+static void add_to_list(List *nhbrList, int neighborIndex )
+{
+    //check if the list is full
+    if(nhbrList->count == nhbrList->cap)
+    {
+        //if its empty place the cap at 8
+        if (nhbrList->cap == 0)
+        {
+            nhbrList->cap = 8;
+        }
+        //if it needs a larger cap multiply it and -> 113
+        else
+        {
+            nhbrList->cap = nhbrList->cap * 2;
+        }
+        //allocate more space for the list
+        nhbrList->ids = realloc(nhbrList->ids, nhbrList->cap * sizeof(int));
+        
+        //if we run out of memory
+        if(!nhbrList->ids)
+        {
+            fprintf(stderr, "memory error");
+            exit(1);
+        }
+    }
+    //add the neighbor to the list of neighbors of the point
+    nhbrList->ids[nhbrList->count++] = neighborIndex;
+}
+
+
+//find_neighbors
+//checks a point to EVERY other point
+//calls add_to_list to add neighbors to the core points list
+//parameters:
+//returns: the number of core points found
+int find_neighbors(Point * point,  int n, double radius, int minPts, List * neighbors, int * isCore)
+{
+    double radius_sqrt = radius * radius;
+    int coreCount = 0;
+
+    for(int i = 0; i < n; i++)
+    {
+        for(int j = 0; j < n; j++)
+        {
+            double distanceX = point[i].x - point[j].x;
+            double distanceY = point[i].y - point[j].y;
+
+            //in radius?
+            if(distanceX * distanceX + distanceY * distanceY <= radius_sqrt)
+            {
+                add_to_list(&neighbors[i], j);
+            }
+        }
+        //check if core
+        isCore[i] = (neighbors[i].count >= minPts);
+        coreCount += isCore[i];
+    }
+    return coreCount;
+}
+
 int main()
 {
     //variables
-    const char *filename;
-
-    //question: do we want the user to choose the file to test aginst?
-    //say we have many different files we can test again wont it be easier for
-    //us to input the name in the cmd instead of editing the file
+    char filename[256];
+    double radius;
+    int minPts;
+    int numPoints = 0;
+    Point *points = NULL;
+    List *neighbors = NULL;
+    int *isCore = NULL;
+    int *labels = NULL;
+    int coreCount = 0;
+    double startTime;
+    double neighborTime;
+    int index;
     
+    //start pit with us taking file name from command line so we can
+    // walk through the build with different sets 
     printf("please input a test file name:");
-
     //scan for that input
-    scanf("%s", *filename);
+    if(scanf("%255s", filename))
+    {
+        //write an error in case the file wasnt given 
+        fprintf(stderr, "not file given\n");
+        return 1;
+    }
+    //going to start with inputting radius and minpoints being defined on
+    //command line so we can test it with differnt variables easily
+    //radius:
+    printf("please input the epsilon radius to test your set with: ");
+    if(scanf("%lf",&radius) != 1)
+    {
+        fprintf(stderr, "issue with reading the radius");
+        return 1;
+    }
+    //minpts:
+    printf("please imput the minPts to test your set with: ");
+    if(scanf("%d",&minPts) != 1)
+    {
+        fprintf(stderr,"error reading minPts");
+        return 1;
+    }
+    //get the data into an array of points (point is struct with x and y)
+    points = read_points(filename,&numPoints);
 
-    //get the data into a 2 d array
+    //check that there were actually points
+    if(numPoints == 0)
+    {
+        fprintf(stderr, "there are no points in %s \n",filename);
+        return 1;
+    }
+    //let us know how many points were read
+    printf("read %d points\n", numPoints);
+
+    //allocate space for the points and the neighbors
+    //we want list to start with ids null and count and cap at 0
+    neighbors = calloc(numPoints, sizeof(List));
+    //space for core points
+    isCore = malloc(numPoints * sizeof(int));
+    labels = malloc(numPoints * sizeof(int));
 
     //BIG PART
     //find core points, you check a point to EVERY other point
-        //i think this will use add to list to create the lists of neighbors 
-            //of a core point 
+        //to do the testing and show the difference were going to get the
+        //time it takes for this specific section
+    startTime = omp_get_wtime();
+    coreCount = find_neighbors(points,
+        numPoints,radius,minPts, neighbors, isCore);
+    neighborTime = omp_get_wtime() - startTime;
 
     //grow the clusters
 
+
+    //free the memory 
+    for(index = 0; index < numPoints; index++)
+    {
+        //neighbors ids first 
+        free(neighbors[index].ids);
+    }
+
+    free(neighbors);
+    free(isCore);
+    free(labels);
+    free(points);
+
+    return 0; 
 }
