@@ -50,5 +50,8 @@ void add_to_list();
 //returns:
 void grow_clusters();
 
+//dbscan algorithm 
+void DBSCAN();
+
 #endif
 
