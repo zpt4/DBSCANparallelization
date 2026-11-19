@@ -15,6 +15,11 @@
 
 
 //datatypes
+typedef struct{
+    int *ids;
+    int count;
+    int cap;
+}List;
 
 typefef struct{
     double x,y;
