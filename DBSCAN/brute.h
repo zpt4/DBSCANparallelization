@@ -35,7 +35,7 @@ void read_points();
 //calls add_to_list to add neighbors to the core points list
 //parameters:
 //returns:
-void find_neighbors();
+int find_neighbors();
 
 //add_to_list
 //adds neighbors to the core points list of neighbores
