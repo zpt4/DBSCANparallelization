@@ -220,14 +220,14 @@ int find_neighbors_via_grid(Point * point,  int n, double radius, int minPts, Gr
         //so now we search the block of cells around i 
         for (rowOffSet = -1; rowOffSet <= 1; rowOffSet++)
         {
-            for(colOffSet = -1; colOffSet <=1; colOffSet)
+            for(colOffSet = -1; colOffSet <=1; colOffSet++)
             {
                 //find which row and col to check that lay around point i
                 checkRow = row + rowOffSet;
                 checkCol = col + colOffSet;
 
                 //what if its at the edge of the grid? 
-                if(checkCol< 0 || checkCol >= grid.numRows || checkRow < 0 || checkCol >= grid.numCols)
+                if(checkCol < 0 || checkCol >= grid.numCols || checkRow < 0 || checkRow >= grid.numRows)
                 {
                     //skip them
                     continue;
