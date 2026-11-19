@@ -54,8 +54,6 @@ int find_neighbors(Point *point, int n, double radius, int minPts, List *neighbo
 //returns:
 void grow_clusters();
 
-//dbscan algorithm 
-void DBSCAN();
 
 #endif
 
