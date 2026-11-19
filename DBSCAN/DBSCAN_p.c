@@ -47,10 +47,6 @@ Point *read_points(const char *filename, int *numPoints)
         pointPointer[index].y = y;
         index++;
 
-        ///////
-        //quick check to be deleted later
-        printf("point %i, x = %f, y = %f\n", index-1, x, y);
-        //////////
 
     }
     //always close files after openeing
@@ -62,7 +58,7 @@ Point *read_points(const char *filename, int *numPoints)
     return pointPointer;
 }
 //creating space for neighbors and adding them to the list 
-static void add_to_list(List *nhbrList, int neighborIndex )
+void add_to_list(List *nhbrList, int neighborIndex )
 {
     //check if the list is full
     if(nhbrList->count == nhbrList->cap)
@@ -91,6 +87,7 @@ static void add_to_list(List *nhbrList, int neighborIndex )
     nhbrList->ids[nhbrList->count++] = neighborIndex;
 }
 
+
 Grid build_grid(int numPoints, Point *points, double radius )
 {
     //variables 
@@ -99,8 +96,8 @@ Grid build_grid(int numPoints, Point *points, double radius )
     double minY = points[0].y;
     double maxX = points[0].x;
     double maxY = points[0].y;
-    int width = 0;
-    int height = 0;
+    double width = 0;
+    double height = 0;
     int totalCellCount = 0;
     int numCols = 0;
     int numRows = 0;
@@ -199,34 +196,118 @@ Grid build_grid(int numPoints, Point *points, double radius )
 //calls add_to_list to add neighbors to the core points list
 //parameters:
 //returns: the number of core points found
-int find_neighbors(Point * point,  int n, double radius, int minPts, List * neighbors, int * isCore)
+int find_neighbors_via_grid(Point * point,  int n, double radius, int minPts, Grid grid, List * neighbors, int * isCore)
 {
     double radius_sqrt = radius * radius;
     int coreCount = 0;
+    int i,j,k,row,col;
+    int rowOffSet,colOffSet;
+    int checkRow, checkCol;
+    int cell;
+    double distanceX,distanceY;
 
-    for(int i = 0; i < n; i++)
+//this will get the openMP line later
+    for(i = 0; i < n; i++)
     {
-        for(int j = 0; j < n; j++)
-        {
-            double distanceX = point[i].x - point[j].x;
-            double distanceY = point[i].y - point[j].y;
+        //find what cell the point is in 
+        col = (int)((point[i].x - grid.minX) / radius);
+        row = (int)((point[i].y - grid.minY)/radius);
+        //to be able to look at the points in the surrounding cells we need to 
+        //know where we are at, row, col
+        //recalculating here just makes it so we arent storing more values
+        //it doesnt cost much to just recalc
 
-            //in radius?
-            if(distanceX * distanceX + distanceY * distanceY <= radius_sqrt)
+        //so now we search the block of cells around i 
+        for (rowOffSet = -1; rowOffSet <= 1; rowOffSet++)
+        {
+            for(colOffSet = -1; colOffSet <=1; colOffSet)
             {
-                add_to_list(&neighbors[i], j);
+                //find which row and col to check that lay around point i
+                checkRow = row + rowOffSet;
+                checkCol = col + colOffSet;
+
+                //what if its at the edge of the grid? 
+                if(checkCol< 0 || checkCol >= grid.numRows || checkRow < 0 || checkCol >= grid.numCols)
+                {
+                    //skip them
+                    continue;
+                }
+                cell = checkRow * grid.numCols + checkCol;
+
+                //same as brute force 
+                for(k = 0; k < grid.cells[cell].count; k++)
+                {
+                    j = grid.cells[cell].ids[k];
+                    distanceX = point[i].x - point[j].x;
+                    distanceY = point[i].y - point[j].y;
+                    
+                    //add to the neighbors 
+                    if(distanceX * distanceX + distanceY * distanceY <= radius_sqrt)
+                    {
+                        add_to_list(&neighbors[i],j);
+                    }
+                }
             }
         }
-        //check if core
         isCore[i] = (neighbors[i].count >= minPts);
         coreCount += isCore[i];
     }
     return coreCount;
 }
 
-////
-//grow clusters 
-////
+//grow_clusters
+//uses the neighbors list to lable and grow clusters
+//parameters:
+//returns:
+int grow_clusters(int n, List *neighbors, int *isCore, int *labels)
+{
+    int numClusters = 0;
+    int *queue = (int *) malloc(n * sizeof(int));
+    for(int i = 0; i< n; i++)
+    {
+        labels[i] = UNVISITED;
+    }
+    for (int i =0; i < n; i++)
+    {
+        if(labels[i] != UNVISITED || !isCore[i])
+        {
+            continue;
+        }
+
+        int cluster_id = numClusters++;
+        int front = 0; 
+        int back= 0;
+        labels[i] = cluster_id;
+        queue[back++]=i;
+        while ( front < back)
+        {
+            int current_point = queue[front++];
+            if(!isCore[current_point])
+            {
+                continue;
+            }
+            for(int p = 0; p < neighbors[current_point].count; p++)
+            {
+                int next = neighbors[current_point].ids[p];
+                if (labels[next] == UNVISITED)
+                {
+                    labels[next] = cluster_id;
+                    queue[back++] = next;
+                }
+            }
+        }
+    }
+
+    for(int i = 0; i< n ; i++)
+    {
+        if(labels[i] == UNVISITED)
+        {
+            labels[i] = NOISE;
+        }
+    }
+    free(queue);
+    return numClusters;
+}
 
 int main()
 {
@@ -237,6 +318,7 @@ int main()
     int numPoints = 0;
     Point *points = NULL;
     List *neighbors = NULL;
+    int numClusters = 0;
     int *isCore = NULL;
     int *labels = NULL;
     int coreCount = 0;
@@ -250,10 +332,10 @@ int main()
     // walk through the build with different sets 
     printf("please input a test file name:");
     //scan for that input
-    if(scanf("%255s", filename))
+    if(scanf("%255s", filename) != 1)
     {
-        //write an error in case the file wasnt given 
-        fprintf(stderr, "not file given\n");
+        //write an error in case the file wasnt given
+        fprintf(stderr, "no file given\n");
         return 1;
     }
     //going to start with inputting radius and minpoints being defined on
@@ -301,12 +383,16 @@ int main()
         //to do the testing and show the difference were going to get the
         //time it takes for this specific section
     startTime = omp_get_wtime();
-    coreCount = find_neighbors(points,
-        numPoints,radius,minPts, neighbors, isCore);
+    coreCount = find_neighbors_via_grid(points,
+        numPoints,radius,minPts, grid, neighbors, isCore);
     neighborTime = omp_get_wtime() - startTime;
 
     //grow the clusters
-
+    numClusters = grow_clusters(numPoints, neighbors, isCore, labels);
+    printf("core points: %d\n", coreCount);
+    printf("clusters: %d\n", numClusters);
+    printf("grid time: %f seconds\n", gridTime);
+    printf("neighbor time: %f seconds\n", neighborTime);
 
     //free the memory 
     for(index = 0; index < numPoints; index++)
@@ -315,9 +401,9 @@ int main()
         free(neighbors[index].ids);
     }
 
-    for(index = o; index < grid.totalCellCount; index++)
+    for(index = 0; index < grid.totalCellCount; index++)
     {
-        free(grid.cells[i].ids);
+        free(grid.cells[index].ids);
     }
     
     free(grid.cells); 

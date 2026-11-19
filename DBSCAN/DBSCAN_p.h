@@ -13,6 +13,8 @@
 //defines
 //#define RADIUS 
 //#define MINPTS 
+#define UNVISITED -2
+#define NOISE -1
 
 
 //datatypes
@@ -27,7 +29,7 @@ typedef struct{
 }Point;
 
 typedef struct{
-    int minX,minY;
+    double minX,minY;
     double radius;
     int numCols, numRows, totalCellCount;
     List *cells;
@@ -46,20 +48,24 @@ Point *read_points(const char *fileName, int *numPoints);
 //adds neighbors to the core points list of neighbores
 //parameters:
 //returns:
-static void add_to_list(List *list, int id);
+void add_to_list(List *nhbrList, int neighborIndex);
+
+//find_neighbors_via_grid:
+//uses the new build grid function to locate neighbors instead of comparing to 
+//every other point 
 
 //grid neighbors:
 // creates the grid and then uses that grid to find neighbors
 //parameters:
 //returns:
-void build_grid();
+Grid build_grid(int numPoints, Point *points, double radius);
 
 //find_neighbors
 //checks a point to EVERY other point
 //calls add_to_list to add neighbors to the core points list
 //parameters:
 //returns:
-int find_neighbors(Point *point, int n, double radius, int minPts, List *neighbors, int *isCore);
+int find_neighbors_via_grid(Point *point, int n, double radius, int minPts, Grid grid, List *neighbors, int *isCore);
 
 
 
@@ -67,7 +73,7 @@ int find_neighbors(Point *point, int n, double radius, int minPts, List *neighbo
 //uses the neighbors list to lable and grow clusters
 //parameters:
 //returns:
-void grow_clusters();
+int grow_clusters(int n, List *neighbors, int *isCore, int *labels);
 
 
 

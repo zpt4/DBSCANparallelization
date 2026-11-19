@@ -14,8 +14,8 @@
 #define UNVISITED -2
 #define NOISE -1
 
-#define RADIUS X
-#define MINPTS 4
+//#define RADIUS X
+//#define MINPTS 4
 
 
 
