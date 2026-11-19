@@ -29,7 +29,32 @@ void read_points(const char *filename, int array[][])
     close(filePointer)
 
 }
+//find_neighbors
+//checks a point to EVERY other point
+//calls add_to_list to add neighbors to the core points list
+//parameters:
+//returns:
+int find_neighbors(Points * point,  int n, double radius, int minPts, List * neighbors, int * isCore);
+{
+    double radius_sqrt = radius * radius;
 
+    for(int i = 0; i < n; i++)
+    {
+        for(int j = 0; j < n; j++)
+        {
+            double distanceX = point[i].x - point[j].x;
+            double distanceY = point[i].y - point[j].y;
+
+            //in radius?
+            if(distanceX * distanceX + distanceY * distanceY <= radius_sqrt)
+            {
+                add_to_list(&neighbors[i], j);
+            }
+        }
+        //check if core
+        isCore[i] = (neighbors[i].count >= mtsPts);
+    }
+}
 int main()
 {
     //variables 
