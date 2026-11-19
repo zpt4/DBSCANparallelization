@@ -39,7 +39,7 @@ statcic Point read_points(const char *fileName, int *numPoints);
 //calls add_to_list to add neighbors to the core points list
 //parameters:
 //returns:
-void find_neighbors();
+int find_neighbors();
 
 //add_to_list
 //adds neighbors to the core points list of neighbores
@@ -53,6 +53,9 @@ void add_to_list();
 //parameters:
 //returns:
 void grow_clusters();
+
+//dbscan algorithm 
+void DBSCAN();
 
 #endif
 
