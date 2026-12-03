@@ -206,7 +206,9 @@ int find_neighbors_via_grid(Point * point,  int n, double radius, int minPts, Gr
     int cell;
     double distanceX,distanceY;
 
+    omp_set_num_threads(4);
 //this will get the openMP line later
+    #pragma omp parallel for private(i,j,k,row,col,rowOffset,colOffset,checkRow,checkCol,cell,distanceX,distanceY) reduction(+:coreCount)
     for(i = 0; i < n; i++)
     {
         //find what cell the point is in 
@@ -217,7 +219,7 @@ int find_neighbors_via_grid(Point * point,  int n, double radius, int minPts, Gr
         //recalculating here just makes it so we arent storing more values
         //it doesnt cost much to just recalc
 
-        //so now we search the block of cells around i 
+        //so now we search the block of cells around i
         for (rowOffSet = -1; rowOffSet <= 1; rowOffSet++)
         {
             for(colOffSet = -1; colOffSet <=1; colOffSet++)
