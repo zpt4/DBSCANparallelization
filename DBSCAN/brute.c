@@ -72,8 +72,13 @@ int find_neighbors(Point * points,  int n, double radius, int minPts, List * nei
 {
     double radius_sqrt = radius * radius;
     int coreCount = 0;
+    double loopStart = omp_get_wtime();
     for(int i = 0; i < n; i++)
     {
+        if(i %5000 == 0)
+        {
+            printf("\rprogress: (%d/%d) and elapsed: %.1f seconds", i, n, omp_get_wtime() - loopStart);
+        }
         for(int j = 0; j < n; j++)
         {
             double distanceX = points[i].x - points[j].x;
